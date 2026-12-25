@@ -99,9 +99,13 @@ def _api_error(error: urllib.error.HTTPError) -> ApiError:
 
 
 def with_retry(send: Callable[[], Response], attempts: int = 5, base_delay: float = 1.0) -> Response:
-    """Reintenta `send` cuando la falla se puede reintentar: espera Retry-After si la API lo envía y,
-    si no, espera cada vez más (retroceso exponencial). Pasa sólo un `send` que se pueda repetir
-    sin riesgo: un GET, un PUT o un POST que lleve Idempotency-Key."""
+    """Reintenta `send` cuando la falla se puede reintentar.
+
+    Espera `Retry-After` si la API lo envía y, si no, espera cada vez más (retroceso exponencial).
+
+    Pasa sólo un `send` que se pueda repetir sin riesgo: un GET, un PUT o un POST que lleve
+    `Idempotency-Key`.
+    """
     for attempt in range(1, attempts + 1):
         try:
             return send()
