@@ -13,7 +13,7 @@ info:
     Las integraciones programáticas se autentican mediante una clave de API (`Authorization: Bearer veriko_…`).
 
     Aviso de seguridad: no se ha autorizado ninguna prueba de seguridad, escaneo ni prueba de penetración de terceros sobre esta API. El aviso completo y el contacto para reportar vulnerabilidades están en `/.well-known/security.txt`.
-  version: 1.428.1
+  version: 1.432.0
   contact:
     name: Veriko Support
     email: soporte@veriko.mx
@@ -14894,6 +14894,14 @@ paths:
 
         Un aviso preventivo que no afecta las consultas, como un certificado próximo a vencer, no cambia el estado.
         La respuesta se cachea 60 segundos.
+
+        `bank_connections` añade la salud de conexión SPEI por institución según
+        el monitor de conexiones de Banco de México (monspei), con su atribución:
+        sólo instituciones con hallazgo (`disconnected`, `coas`, `intermittent`,
+        `recent_outage`). Es un aviso y no cambia el estado global: puede haber
+        hallazgos con `status` `operational`. Sin dato fresco del monitor,
+        `bank_connections.status` es `unknown` y `findings` va vacío, sin afirmar
+        que todo está sano. Mide la conexión SPEI de la institución, no su app.
       operationId: banxicoPublicStatus
       x-codeSamples:
         - lang: curl
@@ -14945,6 +14953,17 @@ paths:
                         last_verified_at: '2026-04-11T15:30:00Z'
                         estimated_recovery_at: null
                         check_interval_seconds: 300
+                        bank_connections:
+                          status: ok
+                          verified_at: '2026-04-11T15:28:00Z'
+                          source:
+                            name: Banco de México
+                            url: https://www.banxico.org.mx/monspei/
+                          findings:
+                            - bank_code: '40012'
+                              bank_name: BBVA MEXICO
+                              state: disconnected
+                              since: '2026-04-11T15:00:00Z'
                     meta:
                       version: 1.423.10
                       api_version: v1
@@ -14968,6 +14987,13 @@ paths:
                         last_verified_at: '2026-04-11T16:00:00Z'
                         estimated_recovery_at: '2026-04-11T17:00:00Z'
                         check_interval_seconds: 300
+                        bank_connections:
+                          status: ok
+                          verified_at: '2026-04-11T15:58:00Z'
+                          source:
+                            name: Banco de México
+                            url: https://www.banxico.org.mx/monspei/
+                          findings: []
                     meta:
                       version: 1.423.10
                       api_version: v1
@@ -14991,6 +15017,13 @@ paths:
                         last_verified_at: '2026-04-11T18:00:00Z'
                         estimated_recovery_at: null
                         check_interval_seconds: 300
+                        bank_connections:
+                          status: unknown
+                          verified_at: '2026-04-11T17:40:00Z'
+                          source:
+                            name: Banco de México
+                            url: https://www.banxico.org.mx/monspei/
+                          findings: []
                     meta:
                       version: 1.423.10
                       api_version: v1
@@ -15014,6 +15047,13 @@ paths:
                         last_verified_at: '2026-04-11T17:30:00Z'
                         estimated_recovery_at: null
                         check_interval_seconds: 300
+                        bank_connections:
+                          status: unknown
+                          verified_at: null
+                          source:
+                            name: Banco de México
+                            url: https://www.banxico.org.mx/monspei/
+                          findings: []
                     meta:
                       version: 1.423.10
                       api_version: v1
@@ -15039,6 +15079,15 @@ paths:
 
             A preventive warning that does not affect queries, such as a certificate close to expiry, does not change
             the status. The response is cached for 60 seconds.
+
+            `bank_connections` adds per-institution SPEI connection health from
+            Banco de México's connection monitor (monspei), with its attribution:
+            only institutions with a finding (`disconnected`, `coas`,
+            `intermittent`, `recent_outage`). It is a warning and does not change
+            the global status: findings can exist while `status` is `operational`.
+            With no fresh monitor data, `bank_connections.status` is `unknown` and
+            `findings` is empty, without claiming everything is healthy. It
+            measures the institution's SPEI connection, not its app.
       security:
         - ApiKeyAuth: []
   /status/banxico/timeseries:
@@ -15596,6 +15645,11 @@ paths:
                     errors:
                       - detail: The description field must be a string.
                       - detail: The description field must be a string.
+                url_required:
+                  value:
+                    errors:
+                      - detail: URL is required.
+                      - detail: URL is required.
           content:
             application/json:
               schema:
@@ -15835,6 +15889,28 @@ paths:
                       version: 1.59.1
                       api_version: v1
                       request_id: a8b3c4d5e6f77f6e5d4c3b2a
+                      datetime:
+                        timezone: UTC
+                        format: ISO 8601
+                url_required:
+                  summary: URL en `false`
+                  x-translations:
+                    en:
+                      summary: URL set to `false`
+                  value:
+                    errors:
+                      - status: '422'
+                        code: webhook_url_required
+                        detail: La URL es requerida.
+                      - status: '422'
+                        code: webhook_url_required
+                        detail: La URL es requerida.
+                        source:
+                          pointer: /data/attributes/url
+                    meta:
+                      version: 1.57.0
+                      api_version: v1
+                      request_id: e4f5a6b7c8d99d8c7e6f5a4b
                       datetime:
                         timezone: UTC
                         format: ISO 8601
@@ -16132,6 +16208,51 @@ paths:
                   value:
                     errors:
                       - detail: The request has no updatable data.
+                url_empty:
+                  value:
+                    errors:
+                      - detail: URL cannot be empty.
+                      - detail: URL cannot be empty.
+                url_invalid_type:
+                  value:
+                    errors:
+                      - detail: The url field must be a string.
+                      - detail: The url field must be a string.
+                url_too_long:
+                  value:
+                    errors:
+                      - detail: URL must not exceed 2048 characters.
+                      - detail: URL must not exceed 2048 characters.
+                url_invalid_format:
+                  value:
+                    errors:
+                      - detail: Invalid URL format.
+                      - detail: Invalid URL format.
+                url_not_https:
+                  value:
+                    errors:
+                      - detail: Webhook URL must use HTTPS in production.
+                      - detail: Webhook URL must use HTTPS in production.
+                events_required:
+                  value:
+                    errors:
+                      - detail: At least one event must be selected.
+                      - detail: At least one event must be selected.
+                events_too_many:
+                  value:
+                    errors:
+                      - detail: Maximum of 10 events per endpoint.
+                      - detail: Maximum of 10 events per endpoint.
+                description_too_long:
+                  value:
+                    errors:
+                      - detail: The description field must not exceed 255 characters.
+                      - detail: The description field must not exceed 255 characters.
+                description_invalid_type:
+                  value:
+                    errors:
+                      - detail: The description field must be a string.
+                      - detail: The description field must be a string.
           content:
             application/json:
               schema:
@@ -16195,6 +16316,204 @@ paths:
                       version: 1.193.0
                       api_version: v1
                       request_id: c2d3e4f5a6b77b6c5d4e3f2a
+                      datetime:
+                        timezone: UTC
+                        format: ISO 8601
+                url_empty:
+                  summary: URL vacía
+                  x-translations:
+                    en:
+                      summary: Empty URL
+                  value:
+                    errors:
+                      - status: '422'
+                        code: webhook_url_empty
+                        detail: La URL no puede estar vacía.
+                      - status: '422'
+                        code: webhook_url_empty
+                        detail: La URL no puede estar vacía.
+                        source:
+                          pointer: /data/attributes/url
+                    meta:
+                      version: 1.57.0
+                      api_version: v1
+                      request_id: d3e4f5a6b7c88c7b6d5e4f3a
+                      datetime:
+                        timezone: UTC
+                        format: ISO 8601
+                url_invalid_type:
+                  summary: La URL no es una cadena
+                  x-translations:
+                    en:
+                      summary: URL is not a string
+                  value:
+                    errors:
+                      - status: '422'
+                        code: webhook_url_invalid_type
+                        detail: El campo url debe ser una cadena de texto.
+                      - status: '422'
+                        code: webhook_url_invalid_type
+                        detail: El campo url debe ser una cadena de texto.
+                        source:
+                          pointer: /data/attributes/url
+                    meta:
+                      version: 1.59.1
+                      api_version: v1
+                      request_id: f7a2b3c4d5e66e5d4c3b2a7f
+                      datetime:
+                        timezone: UTC
+                        format: ISO 8601
+                url_too_long:
+                  summary: URL de más de 2 048 caracteres
+                  x-translations:
+                    en:
+                      summary: URL longer than 2,048 characters
+                  value:
+                    errors:
+                      - status: '422'
+                        code: webhook_url_too_long
+                        detail: La URL no debe exceder 2048 caracteres.
+                      - status: '422'
+                        code: webhook_url_too_long
+                        detail: La URL no debe exceder 2048 caracteres.
+                        source:
+                          pointer: /data/attributes/url
+                    meta:
+                      version: 1.57.0
+                      api_version: v1
+                      request_id: b2c3d4e5f6a11a6f5e4d3c2b
+                      datetime:
+                        timezone: UTC
+                        format: ISO 8601
+                url_invalid_format:
+                  summary: URL mal formada
+                  x-translations:
+                    en:
+                      summary: Malformed URL
+                  value:
+                    errors:
+                      - status: '422'
+                        code: webhook_url_invalid_format
+                        detail: Formato de URL inválido.
+                      - status: '422'
+                        code: webhook_url_invalid_format
+                        detail: Formato de URL inválido.
+                        source:
+                          pointer: /data/attributes/url
+                    meta:
+                      version: 1.57.0
+                      api_version: v1
+                      request_id: c3d4e5f6a1b22b1a6f5e4d3c
+                      datetime:
+                        timezone: UTC
+                        format: ISO 8601
+                url_not_https:
+                  summary: URL sin HTTPS
+                  x-translations:
+                    en:
+                      summary: Non-HTTPS URL
+                  value:
+                    errors:
+                      - status: '422'
+                        code: webhook_url_not_https
+                        detail: La URL del webhook debe usar HTTPS en producción.
+                      - status: '422'
+                        code: webhook_url_not_https
+                        detail: La URL del webhook debe usar HTTPS en producción.
+                        source:
+                          pointer: /data/attributes/url
+                    meta:
+                      version: 1.57.0
+                      api_version: v1
+                      request_id: d4e5f6a1b2c33c2b1a6f5e4d
+                      datetime:
+                        timezone: UTC
+                        format: ISO 8601
+                events_required:
+                  summary: Lista de eventos vacía
+                  x-translations:
+                    en:
+                      summary: Empty event list
+                  value:
+                    errors:
+                      - status: '422'
+                        code: webhook_events_required
+                        detail: Selecciona al menos un evento.
+                      - status: '422'
+                        code: webhook_events_required
+                        detail: Selecciona al menos un evento.
+                        source:
+                          pointer: /data/attributes/events
+                    meta:
+                      version: 1.57.0
+                      api_version: v1
+                      request_id: a2b3c4d5e6f77f6e5d4c3b2a
+                      datetime:
+                        timezone: UTC
+                        format: ISO 8601
+                events_too_many:
+                  summary: Más de 10 eventos
+                  x-translations:
+                    en:
+                      summary: More than 10 events
+                  value:
+                    errors:
+                      - status: '422'
+                        code: webhook_events_too_many
+                        detail: Máximo 10 eventos por endpoint.
+                      - status: '422'
+                        code: webhook_events_too_many
+                        detail: Máximo 10 eventos por endpoint.
+                        source:
+                          pointer: /data/attributes/events
+                    meta:
+                      version: 1.57.0
+                      api_version: v1
+                      request_id: b3c4d5e6f7a22a7f6e5d4c3b
+                      datetime:
+                        timezone: UTC
+                        format: ISO 8601
+                description_too_long:
+                  summary: description mayor a 255 caracteres
+                  x-translations:
+                    en:
+                      summary: description longer than 255 characters
+                  value:
+                    errors:
+                      - status: '422'
+                        code: webhook_description_too_long
+                        detail: El campo description no debe exceder 255 caracteres.
+                      - status: '422'
+                        code: webhook_description_too_long
+                        detail: El campo description no debe exceder 255 caracteres.
+                        source:
+                          pointer: /data/attributes/description
+                    meta:
+                      version: 1.59.1
+                      api_version: v1
+                      request_id: e6f7a2b3c4d55d4c3b2a7f6e
+                      datetime:
+                        timezone: UTC
+                        format: ISO 8601
+                description_invalid_type:
+                  summary: description no es una cadena
+                  x-translations:
+                    en:
+                      summary: description is not a string
+                  value:
+                    errors:
+                      - status: '422'
+                        code: webhook_description_invalid_type
+                        detail: El campo description debe ser una cadena de texto.
+                      - status: '422'
+                        code: webhook_description_invalid_type
+                        detail: El campo description debe ser una cadena de texto.
+                        source:
+                          pointer: /data/attributes/description
+                    meta:
+                      version: 1.59.1
+                      api_version: v1
+                      request_id: a8b3c4d5e6f77f6e5d4c3b2a
                       datetime:
                         timezone: UTC
                         format: ISO 8601
@@ -24520,6 +24839,7 @@ components:
               description: API route prefix version.
           example: v1
         request_id:
+          x-data-class: none
           type: string
           pattern: ^[0-9a-f]{24}$
           description: Identificador único de la petición, de 24 caracteres hexadecimales.
@@ -24850,6 +25170,7 @@ components:
             Identity of a resource within the JSON:API envelope: the type it belongs to and its identifier. The resource's `attributes` travel alongside it, in the same object.
       properties:
         type:
+          x-data-class: none
           type: string
           description: |
             Tipo del recurso. Es un valor fijo por recurso y no varía entre respuestas; permite distinguir recursos cuando una colección mezcla varios.
@@ -24859,6 +25180,7 @@ components:
                 Resource type. It is a fixed value per resource and does not vary between responses; it tells resources apart when a collection mixes several.
           example: validation
         id:
+          x-data-class: none
           type: string
           description: |
             Identificador del recurso, único dentro de su `type`. Se emite siempre como cadena, incluso cuando su origen es una columna autonumérica.
@@ -24941,6 +25263,7 @@ components:
         - scope_id
       properties:
         key:
+          x-data-class: none
           type: string
           description: 'Clave del rol, con el prefijo de su plano: `platform.` para los roles del equipo y `org.` para los de una organización.'
           example: org.owner
@@ -24948,6 +25271,7 @@ components:
             en:
               description: 'Role key, prefixed with its plane: `platform.` for team roles and `org.` for organization roles.'
         scope_type:
+          x-data-class: none
           type: string
           enum:
             - platform
@@ -24958,6 +25282,7 @@ components:
             en:
               description: 'Assignment scope — `platform`: The whole platform; `organization`: One organization.'
         scope_id:
+          x-data-class: none
           type:
             - string
             - 'null'
@@ -25321,6 +25646,7 @@ components:
         - total_pages
       properties:
         page:
+          x-data-class: none
           type: integer
           description: Página devuelta, empezando en `1`.
           x-translations:
@@ -25328,6 +25654,7 @@ components:
               description: Returned page, starting at `1`.
           example: 1
         per_page:
+          x-data-class: none
           type: integer
           description: Tamaño de página aplicado; la última página puede traer menos registros.
           x-translations:
@@ -25335,6 +25662,7 @@ components:
               description: Applied page size; the last page may carry fewer records.
           example: 50
         total:
+          x-data-class: none
           type: integer
           description: Cantidad de registros que coinciden con los filtros.
           x-translations:
@@ -25342,6 +25670,7 @@ components:
               description: Number of records matching the filters.
           example: 128
         total_pages:
+          x-data-class: none
           type: integer
           description: Cantidad de páginas que resultan del `total` con el `per_page` actual.
           x-translations:
@@ -25654,6 +25983,7 @@ components:
         - label
       properties:
         channel:
+          x-data-class: none
           type: string
           enum:
             - panel
@@ -25672,6 +26002,7 @@ components:
                 `sdk`: Official SDK; `mcp`: Official MCP server; `telegram`: Telegram bot.
           example: sdk
         client:
+          x-data-class: none
           type:
             - string
             - 'null'
@@ -25694,6 +26025,7 @@ components:
                 `php`: PHP; `go`: Go; `ruby`: Ruby; `java`: Java; `dotnet`: .NET. `null` for the other channels or when the SDK was not recognized.
           example: python
         client_version:
+          x-data-class: external
           type:
             - string
             - 'null'
@@ -25708,6 +26040,7 @@ components:
                 `null` when it was not sent or the channel does not carry it.
           example: 0.8.0
         label:
+          x-data-class: none
           type: string
           description: Etiqueta del origen lista para mostrar, en el idioma de la respuesta.
           x-translations:
@@ -25747,12 +26080,186 @@ components:
           x-translations:
             en:
               description: Bank of the detected account. `null` when the receipt does not show it.
+    BankHealthFinding:
+      type: object
+      description: |-
+        Hallazgo de conexión SPEI de uno de los bancos de la validación, derivado de
+        los periodos que publica el Monitor de conexiones del SPEI® de Banco de
+        México (monspei). Sólo aparece en `bank_health` cuando Banxico no encontró
+        el pago (`not_found`) y hay hallazgo: a la hora de la operación, ahora, o en
+        ambos momentos. Es un aviso: no cambia el veredicto del CEP (`status` ni
+        `banxico_status`), ni el cobro, ni los reintentos, y no acompaña a ningún
+        otro resultado. Las etiquetas de estado se derivan de los periodos
+        publicados; Banxico no las publica. Mide la conexión del banco con el SPEI,
+        no su app ni sus canales.
+      x-translations:
+        en:
+          description: |-
+            SPEI connection finding for one of the validation's banks, derived from
+            the periods published by Banco de México's SPEI® connection monitor
+            (monspei). It only appears in `bank_health` when Banxico did not find
+            the payment (`not_found`) and there is a finding: at the time of the
+            transfer, now, or both. It is a warning: it does not change the CEP
+            verdict (`status` or `banxico_status`), billing, or retries, and it does
+            not accompany any other result. The state labels are derived from the
+            published periods; Banxico does not publish them. It measures the bank's
+            SPEI connection, not its app or channels.
+      required:
+        - role
+        - bank_code
+        - bank_name
+        - state
+        - operation
+        - current
+        - since
+        - verified_at
+        - source_url
+      properties:
+        role:
+          type: string
+          enum:
+            - sender
+            - receiver
+          description: 'Papel del banco en la transferencia — `sender`: banco emisor; `receiver`: banco receptor. Si el mismo banco es emisor y receptor y tiene hallazgo, hay una entrada por papel.'
+          example: receiver
+          x-translations:
+            en:
+              description: 'The bank''s role in the transfer — `sender`: sending bank; `receiver`: receiving bank. If the same bank is both sender and receiver and has a finding, there is one entry per role.'
+        bank_code:
+          type: string
+          description: Clave de la institución en el catálogo de Banxico (prefijo CLABE de 5 dígitos).
+          example: '40012'
+          x-translations:
+            en:
+              description: Institution code in the Banxico catalogue (5-digit CLABE prefix).
+        bank_name:
+          type: string
+          description: Nombre de la institución tal como lo publica el catálogo de Banxico.
+          example: BBVA MEXICO
+          x-translations:
+            en:
+              description: Institution name as published in the Banxico catalogue.
+        state:
+          type: string
+          enum:
+            - disconnected
+            - coas
+            - intermittent
+            - recent_outage
+          description: 'Estado principal del hallazgo: el de la hora de la operación (`operation.state`) cuando lo hubo, y si no, el actual (`current.state`). Valores — `disconnected`: sin conexión SPEI; `coas`: en contingencia semiautomática (COAS), que no es tiempo real; `intermittent`: huecos repetidos en las horas cercanas; `recent_outage`: una falla reciente ya resuelta.'
+          example: disconnected
+          x-translations:
+            en:
+              description: 'Main finding state: the one at the time of the transfer (`operation.state`) when there was one, otherwise the current one (`current.state`). Values — `disconnected`: no SPEI connection; `coas`: on semi-automatic contingency (COAS), which is not real time; `intermittent`: repeated gaps in the surrounding hours; `recent_outage`: a recent outage already resolved.'
+        operation:
+          type: object
+          required:
+            - state
+            - since
+            - until
+          description: 'Cómo estaba la conexión del banco a la hora de la operación, según el histórico propio de periodos. Es la lectura principal: explica por qué una transferencia pudo tardar o no aparecer aunque hoy el banco ya esté conectado.'
+          x-translations:
+            en:
+              description: 'How the bank''s connection stood at the time of the transfer, according to the stored period history. This is the main reading: it explains why a transfer may have been delayed or not found even if the bank is connected again today.'
+          properties:
+            state:
+              type: string
+              enum:
+                - disconnected
+                - coas
+                - intermittent
+                - recent_outage
+                - connected
+                - unknown
+              description: 'Estado a la hora de la operación — `disconnected`: sin conexión SPEI; `coas`: en contingencia semiautomática (COAS), que no es tiempo real; `intermittent`: huecos repetidos en las horas cercanas; `recent_outage`: una falla reciente ya resuelta; `connected`: conectado en ese momento; `unknown`: sin dato para afirmarlo, así que no afirma que el banco esté conectado.'
+              example: disconnected
+              x-translations:
+                en:
+                  description: 'State at the time of the transfer — `disconnected`: no SPEI connection; `coas`: on semi-automatic contingency (COAS), which is not real time; `intermittent`: repeated gaps in the surrounding hours; `recent_outage`: a recent outage already resolved; `connected`: connected at that moment; `unknown`: no data to assert it, so it does not claim the bank is connected.'
+            since:
+              oneOf:
+                - $ref: '#/components/schemas/TimestampUTC'
+                - type: 'null'
+              description: Inicio del hallazgo que cubría la hora de la operación (inicio del hueco o de la contingencia), en UTC. `null` cuando no hubo hallazgo en ese momento o no se conoce el inicio.
+              example: '2026-04-11T14:20:00Z'
+              x-translations:
+                en:
+                  description: Start of the finding covering the time of the transfer (start of the gap or contingency), in UTC. `null` when there was no finding at that moment or the start is unknown.
+            until:
+              oneOf:
+                - $ref: '#/components/schemas/TimestampUTC'
+                - type: 'null'
+              description: Fin de ese hallazgo, en UTC, cuando ya se resolvió. `null` cuando seguía vigente al verificarse, cuando no hubo hallazgo a la hora de la operación o cuando no se conoce el fin.
+              example: '2026-04-11T15:05:00Z'
+              x-translations:
+                en:
+                  description: End of that finding, in UTC, once resolved. `null` when it was still in effect when checked, when there was no finding at the time of the transfer, or when the end is unknown.
+        current:
+          type: object
+          required:
+            - state
+            - since
+          description: Cómo está la conexión del banco ahora, al procesarse la validación, con el último dato fresco del monitor.
+          x-translations:
+            en:
+              description: How the bank's connection stands now, when the validation is processed, with the latest fresh monitor data.
+          properties:
+            state:
+              type: string
+              enum:
+                - disconnected
+                - coas
+                - intermittent
+                - recent_outage
+                - connected
+                - unknown
+              description: 'Estado vigente ahora — `disconnected`: sin conexión SPEI; `coas`: en contingencia semiautomática (COAS), que no es tiempo real; `intermittent`: huecos repetidos en las horas cercanas; `recent_outage`: una falla reciente ya resuelta; `connected`: conectado en ese momento; `unknown`: sin dato para afirmarlo, así que no afirma que el banco esté conectado.'
+              example: connected
+              x-translations:
+                en:
+                  description: 'Current state — `disconnected`: no SPEI connection; `coas`: on semi-automatic contingency (COAS), which is not real time; `intermittent`: repeated gaps in the surrounding hours; `recent_outage`: a recent outage already resolved; `connected`: connected at that moment; `unknown`: no data to assert it, so it does not claim the bank is connected.'
+            since:
+              oneOf:
+                - $ref: '#/components/schemas/TimestampUTC'
+                - type: 'null'
+              description: Desde cuándo rige el hallazgo actual, en UTC. `null` cuando no hay hallazgo actual o no se conoce el inicio.
+              example: null
+              x-translations:
+                en:
+                  description: Since when the current finding applies, in UTC. `null` when there is no current finding or the start is unknown.
+        since:
+          oneOf:
+            - $ref: '#/components/schemas/TimestampUTC'
+            - type: 'null'
+          description: 'Inicio del hallazgo principal (`state`): `operation.since` cuando el hallazgo es el de la hora de la operación y `current.since` cuando es el actual. `null` cuando no se conoce el inicio.'
+          example: '2026-04-11T14:20:00Z'
+          x-translations:
+            en:
+              description: 'Start of the main finding (`state`): `operation.since` when the finding is the one at the time of the transfer and `current.since` when it is the current one. `null` when the start is unknown.'
+        verified_at:
+          oneOf:
+            - $ref: '#/components/schemas/TimestampUTC'
+            - type: 'null'
+          description: Última ingesta buena del monitor con la que se leyó el estado actual, en UTC. `null` cuando el hallazgo sale sólo del histórico y aún no hay una ingesta buena con la que contrastar el estado actual.
+          example: '2026-04-11T15:28:00Z'
+          x-translations:
+            en:
+              description: Last successful monitor ingest used to read the current state, in UTC. `null` when the finding comes only from history and there is no successful ingest yet to check the current state against.
+        source_url:
+          type: string
+          format: uri
+          description: 'Atribución de la fuente de los periodos de conexión: la página pública del Monitor de conexiones del SPEI® de Banco de México.'
+          example: https://www.banxico.org.mx/monspei/
+          x-translations:
+            en:
+              description: 'Source attribution for the connection periods: the public page of Banco de México''s SPEI® connection monitor.'
     ValidationErrorCode:
       type: string
       description: |
         Código estable del fallo de una validación. La lista no es cerrada: un fallo inesperado trae `internal_error` y otros fallos pueden traer el código de su causa: un valor desconocido equivale a un fallo genérico.
       anyOf:
-        - type: string
+        - x-data-class: none
+          type: string
           description: |-
             Códigos conocidos: `network`, `captcha`, `max_retries_exceeded`,
             `ttl_expired`, `preflight_failed`, `rate_limit_exhausted`,
@@ -25801,7 +26308,8 @@ components:
             - ocr_error
             - validation_failed
             - internal_error
-        - type: string
+        - x-data-class: none
+          type: string
       x-translations:
         en:
           description: |
@@ -25825,6 +26333,7 @@ components:
         - terminal_state
       properties:
         enabled:
+          x-data-class: none
           type: boolean
           description: '`true` cuando la validación tiene reintentos configurados, aunque su ciclo ya haya terminado.'
           x-translations:
@@ -25832,6 +26341,7 @@ components:
               description: '`true` when the validation has retries configured, even if its cycle has already ended.'
           example: true
         max_retries:
+          x-data-class: none
           type:
             - integer
             - 'null'
@@ -25842,6 +26352,7 @@ components:
               description: 'Maximum number of retries in the policy: `0` when disabled and `null` when none was ever configured.'
           example: 3
         interval_seconds:
+          x-data-class: none
           type:
             - integer
             - 'null'
@@ -25855,6 +26366,7 @@ components:
             - array
             - 'null'
           items:
+            x-data-class: none
             type: string
             enum:
               - not_found
@@ -25875,6 +26387,7 @@ components:
             - cep_unavailable
             - error
         attempts_completed:
+          x-data-class: none
           type: integer
           minimum: 0
           description: Cantidad de reintentos completados hasta el momento.
@@ -25923,6 +26436,7 @@ components:
               description: Date and time the cycle was cancelled, in ISO 8601 UTC. `null` until that occurs.
           example: null
         terminal_state:
+          x-data-class: none
           type:
             - string
             - 'null'
@@ -27141,6 +27655,53 @@ components:
                         With `false`, a `valid` does not prove payment to the
                         expected account; the comparison uses
                         `banxico_result.beneficiaryAccount`.
+                bank_health:
+                  type: array
+                  minItems: 1
+                  items:
+                    $ref: '#/components/schemas/BankHealthFinding'
+                  description: |-
+                    Salud de conexión SPEI de los bancos de la transferencia.
+                    Aditivo y sólo cuando Banxico no encontró el pago (`not_found`)
+                    y hay hallazgo —a la hora de la operación, ahora, o en ambos—:
+                    sin hallazgo el atributo no aparece, nunca va vacío ni en
+                    `null`, y su ausencia no afirma que los bancos estén conectados.
+                    Una entrada por papel (`sender`/`receiver`) con hallazgo; el
+                    estado principal es el de la hora de la operación y `current`
+                    dice cómo está el banco ahora. El mismo aviso va en texto en
+                    `normalization_warnings`. No cambia el veredicto del CEP. En la
+                    lista de validaciones sólo viaja el texto; el atributo
+                    estructurado va en el detalle y en los webhooks.
+                  example:
+                    - role: receiver
+                      bank_code: '40012'
+                      bank_name: BBVA MEXICO
+                      state: disconnected
+                      operation:
+                        state: disconnected
+                        since: '2026-04-11T14:20:00Z'
+                        until: '2026-04-11T15:05:00Z'
+                      current:
+                        state: connected
+                        since: null
+                      since: '2026-04-11T14:20:00Z'
+                      verified_at: '2026-04-11T15:28:00Z'
+                      source_url: https://www.banxico.org.mx/monspei/
+                  x-translations:
+                    en:
+                      description: |-
+                        SPEI connection health of the transfer's banks. Additive and
+                        only when Banxico did not find the payment (`not_found`) and
+                        there is a finding — at the time of the transfer, now, or
+                        both —: with no finding the attribute does not appear, it is
+                        never empty or `null`, and its absence does not claim the
+                        banks are connected. One entry per role
+                        (`sender`/`receiver`) with a finding; the main state is the
+                        one at the time of the transfer and `current` says how the
+                        bank stands now. The same warning is included as text in
+                        `normalization_warnings`. It does not change the CEP
+                        verdict. In the validation list only the text travels; the
+                        structured attribute goes in the detail and in webhooks.
                 is_masked:
                   type: boolean
                   description: '`true` cuando la cuenta beneficiaria llegó enmascarada en el comprobante. Se omite en cualquier otro caso.'
@@ -27954,6 +28515,7 @@ components:
         - terminal_state
       properties:
         enabled:
+          x-data-class: none
           type: boolean
           description: '`true` cuando la validación tiene reintentos configurados, aunque su ciclo ya haya terminado.'
           x-translations:
@@ -27961,6 +28523,7 @@ components:
               description: '`true` when the validation has retries configured, even if its cycle has already ended.'
           example: true
         max_retries:
+          x-data-class: none
           type:
             - integer
             - 'null'
@@ -27970,6 +28533,7 @@ components:
               description: Maximum number of retries in the policy. Always `null` in this summarized shape.
           example: null
         interval_seconds:
+          x-data-class: none
           type:
             - integer
             - 'null'
@@ -27983,6 +28547,7 @@ components:
             - array
             - 'null'
           items:
+            x-data-class: none
             type: string
           description: Desenlaces que activan un reintento según la política. Siempre `null` en esta forma resumida.
           x-translations:
@@ -27990,6 +28555,7 @@ components:
               description: Outcomes that trigger a retry under the policy. Always `null` in this summarized shape.
           example: null
         attempts_completed:
+          x-data-class: none
           type: integer
           minimum: 0
           description: Cantidad de reintentos completados hasta el momento.
@@ -28038,6 +28604,7 @@ components:
               description: Date and time the cycle was cancelled, in ISO 8601 UTC. `null` until that occurs.
           example: null
         terminal_state:
+          x-data-class: none
           type:
             - string
             - 'null'
@@ -28308,10 +28875,10 @@ components:
                   minItems: 1
                   items:
                     type: string
-                  description: Advertencias de normalización presentes, sin duplicados; permiten explicar un `not_found` inesperado. Sólo aparece cuando hay alguna. Cuando un aviso menciona una cuenta, sólo muestra sus últimos 4 dígitos.
+                  description: 'Advertencias de normalización presentes, sin duplicados; permiten explicar un `not_found` inesperado. Sólo aparece cuando hay alguna. Cuando un aviso menciona una cuenta, sólo muestra sus últimos 4 dígitos. Aquí el aviso de salud de conexión del banco viaja sólo como texto: el atributo estructurado `bank_health` va en el detalle y en los webhooks, no en la lista.'
                   x-translations:
                     en:
-                      description: Normalization warnings present, without duplicates; they can explain an unexpected `not_found`. It only appears when there are any. When a warning mentions an account, it shows only its last 4 digits.
+                      description: 'Normalization warnings present, without duplicates; they can explain an unexpected `not_found`. It only appears when there are any. When a warning mentions an account, it shows only its last 4 digits. Here the bank connection health warning travels only as text: the structured `bank_health` attribute goes in the detail and in webhooks, not in the list.'
     ValidationStats:
       type: object
       description: |
@@ -28545,6 +29112,7 @@ components:
           description: Automatic retry attempt for a validation.
       properties:
         attempt_number:
+          x-data-class: none
           type: integer
           minimum: 1
           description: |-
@@ -28582,6 +29150,7 @@ components:
               description: Date and time the attempt finished, in ISO 8601 UTC. `null` when it has not finished yet.
           example: null
         prev_banxico_status:
+          x-data-class: none
           type:
             - string
             - 'null'
@@ -28618,6 +29187,7 @@ components:
                 when it was not recorded.
           example: not_found
         new_banxico_status:
+          x-data-class: none
           type:
             - string
             - 'null'
@@ -28654,6 +29224,7 @@ components:
                 when the attempt has not finished yet.
           example: valid
         prev_status:
+          x-data-class: none
           type:
             - string
             - 'null'
@@ -28690,6 +29261,7 @@ components:
                 `null` when it was not recorded.
           example: not_found
         new_status:
+          x-data-class: none
           type:
             - string
             - 'null'
@@ -28726,6 +29298,7 @@ components:
                 `null` when the attempt has not finished yet.
           example: valid
         processing_time_ms:
+          x-data-class: none
           type:
             - integer
             - 'null'
@@ -29750,7 +30323,7 @@ components:
                   example: clabe
                   x-translations:
                     en:
-                      description: 'Auto-detected account type: `clabe` (18 digits), `card` (16 digits), or `phone` (10 digits, DiMo mobile).'
+                      description: 'Auto-detected account type — `clabe`: 18-digit CLABE; `card`: 16-digit card; `phone`: 10-digit DiMo mobile number.'
                 bank_code:
                   type: string
                   pattern: ^(\d{5})?$
@@ -30209,7 +30782,7 @@ components:
               example: clabe
               x-translations:
                 en:
-                  description: 'Account type auto-detected at registration. `clabe`: 18-digit CLABE; `card`: 16-digit card; `phone`: 10-digit phone.'
+                  description: 'Account type auto-detected at registration — `clabe`: 18-digit CLABE; `card`: 16-digit card; `phone`: 10-digit DiMo mobile number.'
             bank_code:
               type: string
               pattern: ^(\d{5})?$
@@ -30427,7 +31000,7 @@ components:
                   example: template
                   x-translations:
                     en:
-                      description: 'File reading mode — `template`: Follows the canonical headers; `free`: Free-form, the system infers the structure.'
+                      description: 'File reading mode — `template`: Follows the canonical headers; `free`: Free format, the system infers the structure.'
                 total_rows:
                   type: integer
                   minimum: 0
@@ -31738,6 +32311,7 @@ components:
         - trial_end
       properties:
         plan_slug:
+          x-data-class: none
           type: string
           description: Identificador único y legible del plan.
           example: personal
@@ -31745,6 +32319,7 @@ components:
             en:
               description: Unique, human-readable plan identifier.
         plan_name:
+          x-data-class: none
           type: string
           description: Nombre del plan que muestran las interfaces.
           example: Personal
@@ -31752,6 +32327,7 @@ components:
             en:
               description: Plan name shown in the interfaces.
         billing_model:
+          x-data-class: none
           type: string
           enum:
             - free
@@ -31762,8 +32338,9 @@ components:
           example: hybrid
           x-translations:
             en:
-              description: 'Plan billing model — `free`: No charge; `tiered`: Flat fee; `metered`: Charged by usage; `hybrid`: Flat fee plus usage.'
+              description: 'Plan billing model — `free`: No charge; `tiered`: Flat fee; `metered`: Usage-based charge; `hybrid`: Flat fee plus usage.'
         source:
+          x-data-class: none
           type: string
           enum:
             - stripe
@@ -31775,6 +32352,7 @@ components:
             en:
               description: 'Subscription source — `stripe`: Payment through Stripe; `admin_granted`: Admin grant; `system_default`: Plan assigned by the system.'
         status:
+          x-data-class: none
           type: string
           enum:
             - active
@@ -31819,6 +32397,7 @@ components:
             en:
               description: End date and time of the current cycle, in ISO 8601 UTC.
         currency:
+          x-data-class: none
           type: string
           enum:
             - MXN
@@ -31829,6 +32408,7 @@ components:
             en:
               description: 'Price currency — `MXN`: Mexican pesos; `USD`: US dollars.'
         billing_interval:
+          x-data-class: none
           type: string
           enum:
             - month
@@ -31840,6 +32420,7 @@ components:
             en:
               description: 'Billing cadence — `once`: One cycle with no automatic renewal; `month`: Monthly; `year`: Yearly.'
         overage_enabled:
+          x-data-class: none
           type: boolean
           description: |
             `true` cuando el cobro por excedente está activo. En un plan `hybrid`, `effective_limit` pasa de `included_validations` a `monthly_validation_limit`.
@@ -31849,6 +32430,7 @@ components:
               description: |
                 `true` when overage billing is enabled. On a `hybrid` plan, `effective_limit` moves from `included_validations` to `monthly_validation_limit`.
         included_validations:
+          x-data-class: none
           type:
             - integer
             - 'null'
@@ -31859,6 +32441,7 @@ components:
             en:
               description: Number of validations included per monthly quota cycle before overage charges. `null` when the plan has no base quota.
         monthly_validation_limit:
+          x-data-class: none
           type: integer
           minimum: 0
           description: Cantidad máxima de validaciones por ciclo de cuota. El ciclo es mensual también en suscripciones anuales y termina en `meta.quota.resets_at`. `0` no permite validaciones. En planes `hybrid` es el tope cuando `overage_enabled=true`; sin excedente, `effective_limit` usa `included_validations`.
@@ -31867,6 +32450,7 @@ components:
             en:
               description: Maximum number of validations per quota cycle. The cycle is monthly also on annual subscriptions and ends at `meta.quota.resets_at`. `0` allows no validations. On `hybrid` plans it is the cap when `overage_enabled=true`; without overage, `effective_limit` uses `included_validations`.
         beneficiaries_max:
+          x-data-class: none
           type: integer
           minimum: -1
           description: Cantidad máxima de beneficiarios registrados por cuenta. `-1` significa sin tope; desde `0`, el valor se aplica como límite.
@@ -31875,6 +32459,7 @@ components:
             en:
               description: Maximum number of registered beneficiaries per account. `-1` means uncapped; from `0`, the value is enforced as the limit.
         bulk_validations_max:
+          x-data-class: none
           type: integer
           minimum: 0
           description: Cantidad máxima de validaciones por trabajo de importación. `0` no permite importar validaciones.
@@ -31882,6 +32467,7 @@ components:
             en:
               description: Maximum number of validations per import job. `0` allows no validation imports.
         effective_limit:
+          x-data-class: none
           type: integer
           minimum: 0
           description: Cantidad máxima efectiva de validaciones para el ciclo de cuota mensual actual, que termina en `meta.quota.resets_at`. Incorpora el ajuste administrativo, si existe, y en planes `hybrid` la regla de `overage_enabled`.
@@ -31890,6 +32476,7 @@ components:
             en:
               description: Effective maximum number of validations for the current monthly quota cycle, which ends at `meta.quota.resets_at`. It includes the admin override, when one exists, and on `hybrid` plans the `overage_enabled` rule.
         is_stripe:
+          x-data-class: none
           type: boolean
           description: '`true` cuando `source` es `stripe`.'
           example: true
@@ -31897,6 +32484,7 @@ components:
             en:
               description: '`true` when `source` is `stripe`.'
         stripe_subscription_id:
+          x-data-class: none
           type:
             - string
             - 'null'
@@ -31906,6 +32494,7 @@ components:
             en:
               description: Stripe subscription identifier (`sub_...`). `null` when `source` is not `stripe`.
         contracted_stripe_price_id:
+          x-data-class: none
           type:
             - string
             - 'null'
@@ -31915,6 +32504,7 @@ components:
             en:
               description: Identifier of the contracted base price in Stripe (`price_...`). It may be an archived price. `null` when there is no contracted snapshot.
         contracted_unit_amount:
+          x-data-class: none
           type:
             - integer
             - 'null'
@@ -31925,6 +32515,7 @@ components:
             en:
               description: Contracted unit amount of the base price, in the minor unit of `currency`. This is the price the subscription pays today, not the plan's catalog price. `null` when there is no contracted snapshot.
         contracted_quantity:
+          x-data-class: none
           type:
             - integer
             - 'null'
@@ -31935,6 +32526,7 @@ components:
             en:
               description: Quantity on the contracted base item. `null` when there is no contracted snapshot.
         grant_reason:
+          x-data-class: external
           type:
             - string
             - 'null'
@@ -31945,6 +32537,7 @@ components:
               description: |
                 Reason recorded when the subscription was granted by an admin. `null` when `source` is not `admin_granted`.
         cancel_at_period_end:
+          x-data-class: none
           type: boolean
           description: '`true` cuando la suscripción está programada para cancelarse al cierre del ciclo actual.'
           example: false
@@ -31952,6 +32545,7 @@ components:
             en:
               description: '`true` when the subscription is scheduled to cancel at the end of the current cycle.'
         cancel_at:
+          x-data-class: none
           type:
             - string
             - 'null'
@@ -31964,6 +32558,7 @@ components:
                 Date and time the cancellation is scheduled for, in ISO 8601 UTC. `null` when no cancellation is scheduled.
           example: '2026-04-30T10:15:00Z'
         canceled_at:
+          x-data-class: none
           type:
             - string
             - 'null'
@@ -31976,6 +32571,7 @@ components:
                 Date and time the cancellation took effect, in ISO 8601 UTC. `null` while the subscription is active.
           example: '2026-04-30T10:15:00Z'
         trial_start:
+          x-data-class: none
           type:
             - string
             - 'null'
@@ -31986,6 +32582,7 @@ components:
               description: Date and time the trial period starts, in ISO 8601 UTC. `null` when there is no trial period.
           example: '2026-04-30T10:15:00Z'
         trial_end:
+          x-data-class: none
           type:
             - string
             - 'null'
@@ -31995,12 +32592,123 @@ components:
             en:
               description: Date and time the trial period ends, in ISO 8601 UTC. `null` when there is no trial period.
           example: '2026-04-30T10:15:00Z'
-    BanxicoPublicStatus:
+    BanxicoPublicBankConnectionFinding:
       type: object
-      description: Estado público del servicio de verificación de Banxico, tal como lo devuelve `GET /v1/status/banxico`. Muestra el estado operativo actual y una explicación legible.
+      description: Institución con un hallazgo de conexión SPEI según el monitor de conexiones de Banco de México (monspei). Sólo aparecen instituciones con hallazgo; una institución conectada no se lista.
       x-translations:
         en:
-          description: Public status of the Banxico validation service, as returned by `GET /v1/status/banxico`. It shows the current operational status and a human-readable explanation.
+          description: Institution with a SPEI connection finding according to Banco de México's connection monitor (monspei). Only institutions with a finding are listed; a connected institution does not appear.
+      required:
+        - bank_code
+        - bank_name
+        - state
+        - since
+      properties:
+        bank_code:
+          type: string
+          description: Clave de la institución en el catálogo de Banxico (prefijo CLABE de 5 dígitos).
+          example: '40012'
+          x-translations:
+            en:
+              description: Institution code in the Banxico catalogue (5-digit CLABE prefix).
+        bank_name:
+          type: string
+          description: Nombre de la institución tal como lo publica el catálogo de Banxico.
+          example: BBVA MEXICO
+          x-translations:
+            en:
+              description: Institution name as published in the Banxico catalogue.
+        state:
+          type: string
+          enum:
+            - disconnected
+            - coas
+            - intermittent
+            - recent_outage
+          description: 'Hallazgo derivado de los periodos de conexión publicados — `disconnected`: sin conexión SPEI ahora; `coas`: en contingencia semiautomática (COAS), que no es tiempo real; `intermittent`: huecos repetidos en las últimas horas; `recent_outage`: una falla reciente ya resuelta. Mide la conexión SPEI de la institución, no su app ni sus canales.'
+          example: disconnected
+          x-translations:
+            en:
+              description: 'Finding derived from the published connection periods — `disconnected`: no SPEI connection right now; `coas`: on semi-automatic contingency (COAS), which is not real time; `intermittent`: repeated gaps in the last few hours; `recent_outage`: a recent outage already resolved. It measures the institution''s SPEI connection, not its app or channels.'
+        since:
+          oneOf:
+            - $ref: '#/components/schemas/TimestampUTC'
+            - type: 'null'
+          description: Desde cuándo rige el hallazgo (inicio del hueco o de la contingencia), en UTC. `null` cuando no se conoce el inicio.
+          example: '2026-04-11T15:00:00Z'
+          x-translations:
+            en:
+              description: Since when the finding applies (start of the gap or contingency), in UTC. `null` when the start is unknown.
+    BanxicoPublicBankConnections:
+      type: object
+      description: 'Salud de conexión SPEI por institución, derivada del monitor de conexiones de Banco de México (monspei). Es un aviso: no cambia el `status` global del servicio de verificación. Sólo lista instituciones con hallazgo, ordenadas por gravedad y nombre.'
+      x-translations:
+        en:
+          description: 'Per-institution SPEI connection health, derived from Banco de México''s connection monitor (monspei). It is a warning only: it does not change the global verification service `status`. It lists only institutions with a finding, ordered by severity and name.'
+      required:
+        - status
+        - verified_at
+        - source
+        - findings
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+            - unknown
+          description: '`ok`: hay dato fresco del monitor y `findings` es la lista vigente (vacía si ninguna institución tiene hallazgo). `unknown`: no hay dato fresco —la señal está deshabilitada, la última ingesta es vieja o aún no hay ninguna— y `findings` va vacío sin afirmar que todo está sano.'
+          example: ok
+          x-translations:
+            en:
+              description: '`ok`: fresh monitor data is available and `findings` is the current list (empty when no institution has a finding). `unknown`: no fresh data — the signal is disabled, the last ingest is stale, or there is none yet — and `findings` is empty without claiming everything is healthy.'
+        verified_at:
+          oneOf:
+            - $ref: '#/components/schemas/TimestampUTC'
+            - type: 'null'
+          description: Última ingesta buena del monitor, en UTC. Con `status` `unknown` conserva esa fecha para decir desde cuándo no hay dato; `null` cuando nunca ha habido una ingesta buena.
+          example: '2026-04-11T15:28:00Z'
+          x-translations:
+            en:
+              description: Last successful monitor ingest, in UTC. With `status` `unknown` it keeps that date to say since when there is no data; `null` when there has never been a successful ingest.
+        source:
+          type: object
+          description: Atribución de la fuente de los periodos de conexión.
+          x-translations:
+            en:
+              description: Source attribution for the connection periods.
+          required:
+            - name
+            - url
+          properties:
+            name:
+              type: string
+              description: Nombre de la fuente.
+              example: Banco de México
+              x-translations:
+                en:
+                  description: Source name.
+            url:
+              type: string
+              format: uri
+              description: Página pública del monitor de conexiones del SPEI.
+              example: https://www.banxico.org.mx/monspei/
+              x-translations:
+                en:
+                  description: Public page of the SPEI connection monitor.
+        findings:
+          type: array
+          description: Instituciones con hallazgo de conexión, por gravedad y nombre. Vacío con `status` `ok` significa que ninguna tiene hallazgo; con `unknown` no afirma nada.
+          x-translations:
+            en:
+              description: Institutions with a connection finding, by severity and name. Empty with `status` `ok` means none has a finding; with `unknown` it claims nothing.
+          items:
+            $ref: '#/components/schemas/BanxicoPublicBankConnectionFinding'
+    BanxicoPublicStatus:
+      type: object
+      description: 'Estado público del servicio de verificación de Banxico, tal como lo devuelve `GET /v1/status/banxico`. Muestra el estado operativo actual, una explicación legible y, en `bank_connections`, las instituciones con hallazgo de conexión SPEI según el monitor de Banco de México (aviso: no degrada el estado).'
+      x-translations:
+        en:
+          description: 'Public status of the Banxico validation service, as returned by `GET /v1/status/banxico`. It shows the current operational status, a human-readable explanation and, in `bank_connections`, the institutions with a SPEI connection finding according to Banco de México''s monitor (a warning only: it does not degrade the status).'
       required:
         - status
         - status_label
@@ -32008,6 +32716,7 @@ components:
         - last_verified_at
         - estimated_recovery_at
         - check_interval_seconds
+        - bank_connections
       properties:
         status:
           type: string
@@ -32061,6 +32770,8 @@ components:
           x-translations:
             en:
               description: Cadence of the automated health check, in seconds. It is `300` by default and can change with the check configuration.
+        bank_connections:
+          $ref: '#/components/schemas/BanxicoPublicBankConnections'
     BanxicoPublicStatusResource:
       type: object
       description: Recurso JSON:API con la lectura actual del estado público.
@@ -32750,6 +33461,7 @@ components:
         - is_active
       properties:
         text_es:
+          x-data-class: none
           type: string
           maxLength: 255
           description: Texto en español que la interfaz muestra para la característica.
@@ -32758,6 +33470,7 @@ components:
               description: Spanish text shown by the interface for the feature.
           example: 500 validaciones al mes
         text_en:
+          x-data-class: none
           type: string
           maxLength: 255
           description: Texto en inglés que la interfaz muestra para la característica.
@@ -32766,6 +33479,7 @@ components:
               description: English text shown by the interface for the feature.
           example: 500 validations per month
         icon:
+          x-data-class: none
           type: string
           enum:
             - check
@@ -32776,6 +33490,7 @@ components:
               description: 'Visual indicator — `check`: Included in the plan; `cross`: Not included or unavailable.'
           example: check
         sort_order:
+          x-data-class: none
           type: integer
           minimum: 0
           description: Posición de la característica dentro del plan. Los valores menores aparecen primero.
@@ -32784,6 +33499,7 @@ components:
             en:
               description: Feature position within the plan. Lower values appear first.
         is_active:
+          x-data-class: none
           type: boolean
           description: '`true` cuando la característica está activa. Los catálogos para usuarios sólo incluyen las activas.'
           example: true
@@ -35565,10 +36281,34 @@ components:
           minItems: 1
           items:
             type: string
-          description: Avisos generados durante el procesamiento, sin duplicados. Sólo aparece cuando hay al menos uno. Una cuenta mencionada se muestra sólo con sus últimos 4 dígitos.
+          description: Avisos generados durante el procesamiento, sin duplicados. Sólo aparece cuando hay al menos uno. Una cuenta mencionada se muestra sólo con sus últimos 4 dígitos. Incluye el aviso de salud de conexión del banco cuando `bank_health` trae un hallazgo.
           x-translations:
             en:
-              description: Warnings generated during processing, without duplicates. It only appears when there is at least one. An account mentioned is shown with only its last 4 digits.
+              description: Warnings generated during processing, without duplicates. It only appears when there is at least one. An account mentioned is shown with only its last 4 digits. It includes the bank connection health warning when `bank_health` carries a finding.
+        bank_health:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/BankHealthFinding'
+          description: 'Salud de conexión SPEI de los bancos de la transferencia, la misma del detalle (`GET /v1/validations/{id}`). Sólo viaja cuando Banxico no encontró el pago (`not_found`) y hay hallazgo —a la hora de la operación, ahora, o en ambos—; sin hallazgo no se envía, y su ausencia no afirma que los bancos estén conectados. No cambia el veredicto del CEP: sirve para explicar el `not_found` y decidir si vale la pena esperar y reintentar.'
+          example:
+            - role: receiver
+              bank_code: '40012'
+              bank_name: BBVA MEXICO
+              state: disconnected
+              operation:
+                state: disconnected
+                since: '2026-04-11T14:20:00Z'
+                until: '2026-04-11T15:05:00Z'
+              current:
+                state: connected
+                since: null
+              since: '2026-04-11T14:20:00Z'
+              verified_at: '2026-04-11T15:28:00Z'
+              source_url: https://www.banxico.org.mx/monspei/
+          x-translations:
+            en:
+              description: 'SPEI connection health of the transfer''s banks, the same as in the detail (`GET /v1/validations/{id}`). It only travels when Banxico did not find the payment (`not_found`) and there is a finding — at the time of the transfer, now, or both —; with no finding it is not sent, and its absence does not claim the banks are connected. It does not change the CEP verdict: it explains the `not_found` and helps decide whether waiting and retrying is worthwhile.'
         client_ref:
           type: string
           minLength: 1
